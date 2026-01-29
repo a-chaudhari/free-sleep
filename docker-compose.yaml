@@ -1,0 +1,30 @@
+services:
+  freesleep-server:
+    build: Dockerfile
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/home/dac/free-sleep/
+      - ./docker_state/deviceinfo:/deviceinfo
+      - ./docker_state/persistent:/persistent
+    working_dir: /home/dac/free-sleep/server
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        npm install
+        npm run migrate deploy
+        npm run dev
+
+  freesleep-stream:
+    build: Dockerfile
+    depends_on:
+      - freesleep-server
+    network_mode: service:freesleep-server
+    volumes:
+      - .:/home/dac/free-sleep/
+      - ./docker_state/deviceinfo:/deviceinfo
+      - ./docker_state/persistent:/persistent
+    working_dir: /home/dac/free-sleep/biometrics
+    command: python3 -u stream/stream.py

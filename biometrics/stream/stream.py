@@ -40,7 +40,7 @@ time.sleep(30)
 logger = get_logger('free-sleep-stream')
 
 from stream_processor import StreamProcessor
-from load_raw_files import load_piezo_row
+from load_raw_files import load_piezo_row, load_piezo_row_pod2
 from service_health import update_health
 
 # Global queue for processing decoded biometric data
@@ -116,12 +116,15 @@ class LatestRawFileHandler(FileSystemEventHandler):
 
                 if 'data' in row:  # Check if 'data' key exists
                     decoded_data = cbor2.loads(row['data'])
-                    if decoded_data['type'] != 'piezo-dual':
+                    if decoded_data['type'] != 'piezo-dual' and decoded_data['type'] != 'piezo-sub':
                         continue
                     record_time = datetime.fromtimestamp(decoded_data['ts'])
                     if one_minute_ago > record_time:
                         continue
-                    load_piezo_row(decoded_data, 'right')
+                    if decoded_data['type'] == 'piezo-dual':
+                        load_piezo_row(decoded_data, 'right')
+                    else:
+                        load_piezo_row_pod2(decoded_data, 'right')
                     piezo_record_queue.put(decoded_data)
 
                 # Update last read position

@@ -24,8 +24,11 @@ def get_current_files(folder_path: str):
 
 
 def _decode_piezo_data(raw_bytes: bytes) -> np.ndarray:
-    return np.frombuffer(raw_bytes, dtype=np.int32)
+    return np.frombuffer(raw_bytes, dtype='<u2')
 
+def load_piezo_row_pod2(data: dict, side: Side):
+    data['left1'] = _decode_piezo_data(data['left']['samples'])
+    data['right1'] = _decode_piezo_data(data['right']['samples'])
 
 def load_piezo_row(data: dict, side: Side):
     # if side == 'left':
@@ -57,7 +60,8 @@ def _delete_other_side(decoded_data: dict, side: Side, sensor_count: int):
                 if f'{side}2' in decoded_data:
                     del decoded_data[f'{side}2']
             # Delete opposite side
-            del decoded_data[f'{del_side}1']
+            if f'{del_side}1' in decoded_data:
+                del decoded_data[f'{del_side}1']
             if f'{del_side}2' in decoded_data:
                 del decoded_data[f'{del_side}2']
     except Exception as error:
@@ -70,6 +74,7 @@ def _delete_other_side(decoded_data: dict, side: Side, sensor_count: int):
 def _decode_cbor_file(file_path: str, data: dict, start_time, end_time, side: Side, sensor_count: int):
     # logger.debug(f'Loading cbor data from: {file_path}')
     load_raw_types = list(data.keys())
+    load_raw_types.append('piezo-sub')
     checked_timespan = False
     with open(file_path, 'rb') as raw_data:
         while True:
@@ -98,6 +103,12 @@ def _decode_cbor_file(file_path: str, data: dict, start_time, end_time, side: Si
 
                 if decoded_data['type'] == 'piezo-dual':
                     load_piezo_row(decoded_data, side)
+                elif decoded_data['type'] == 'piezo-sub':
+                    # modify pod2 payload to mimic piezo-dual type
+                    load_piezo_row_pod2(decoded_data, side)
+                    decoded_data['gain'] = decoded_data['left']['gain']
+                    decoded_data['type'] = 'piezo-dual'
+                    decoded_data['adc'] = 1
 
                 decoded_data['ts'] = datetime.fromtimestamp(
                     decoded_data['ts'],

@@ -1,0 +1,4 @@
+logs/*.log
+lowdb/*.json
+free-sleep.db*
+*.json

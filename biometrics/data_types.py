@@ -5,7 +5,7 @@ from typing import TypedDict, Union
 
 # endregion
 Side = Literal['left', 'right']
-RawDataTypes = Literal['bedTemp', 'capSense', 'frzTemp', 'log', 'piezo-dual']
+RawDataTypes = Literal['bedTemp', 'capSense', 'frzTemp', 'log', 'piezo-dual', 'piezo-sub']
 
 
 # ---------------------------------------------------------------------------------------------------
